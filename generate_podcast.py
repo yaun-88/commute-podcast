@@ -14,7 +14,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -70,10 +72,20 @@ THEMES: list[dict[str, str]] = [
 ]
 
 DEFAULT_GEMINI_MODELS = [
-    "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
     "gemini-4-hydrogen",
 ]
+
+GEMINI_TIMEOUT_SEC = 95
+TTS_SEGMENT_TIMEOUT_SEC = 45
+FFMPEG_TIMEOUT_SEC = 90
+
+
+def log(message: str, err: bool = False) -> None:
+    stamp = dt.datetime.now(tz=BEIJING_TZ).strftime("%H:%M:%S")
+    stream = sys.stderr if err else sys.stdout
+    print(f"[{stamp}] {message}", file=stream, flush=True)
 
 
 def get_model_chain() -> list[str]:
@@ -96,7 +108,7 @@ def load_metadata() -> dict[str, dict[str, Any]]:
         raw = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
         return raw if isinstance(raw, dict) else {}
     except Exception as exc:
-        print(f"[warn] Failed to read metadata.json: {exc}", file=sys.stderr)
+        log(f"[warn] Failed to read metadata.json: {exc}", err=True)
         return {}
 
 
@@ -194,6 +206,18 @@ def build_prompt(target_date: dt.date, theme: dict[str, str], metadata: dict[str
 """
 
 
+def _run_with_timeout(fn: Any, timeout_sec: int, label: str) -> Any:
+    executor = ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(fn)
+    try:
+        return future.result(timeout=timeout_sec)
+    except FuturesTimeoutError as exc:
+        executor.shutdown(wait=False, cancel_futures=True)
+        raise TimeoutError(f"{label} timed out after {timeout_sec}s") from exc
+    finally:
+        executor.shutdown(wait=False, cancel_futures=False)
+
+
 def discover_fallback_models(client: Any, already_tried: set[str]) -> list[str]:
     """Query the account's available models and pick up to 4 untried Gemini text models."""
     excluded = (
@@ -211,7 +235,8 @@ def discover_fallback_models(client: Any, already_tried: set[str]) -> list[str]:
     )
     candidates: list[str] = []
     try:
-        for model in client.models.list():
+        models = _run_with_timeout(lambda: list(client.models.list()), 30, "client.models.list()")
+        for model in models:
             raw_name = str(getattr(model, "name", "") or "")
             name = raw_name.removeprefix("models/").strip()
             low = name.lower()
@@ -228,14 +253,14 @@ def discover_fallback_models(client: Any, already_tried: set[str]) -> list[str]:
                 continue
             candidates.append(name)
     except Exception as exc:
-        print(f"[warn] Could not list Gemini models for fallback: {exc}", file=sys.stderr)
+        log(f"[warn] Could not list Gemini models for fallback: {exc}", err=True)
         return []
 
     def sort_key(model_name: str) -> tuple[int, str]:
         low = model_name.lower()
-        if "flash" in low and "lite" not in low:
+        if "flash-lite" in low or "lite" in low:
             rank = 0
-        elif "flash-lite" in low or "lite" in low:
+        elif "flash" in low:
             rank = 1
         elif "hydrogen" in low:
             rank = 2
@@ -243,7 +268,6 @@ def discover_fallback_models(client: Any, already_tried: set[str]) -> list[str]:
             rank = 3
         return (rank, model_name)
 
-    # Sort newest-looking names first within each tier
     candidates.sort(key=lambda n: (sort_key(n)[0], [-ord(c) for c in n]))
     return candidates[:4]
 
@@ -269,7 +293,13 @@ def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=api_key)
+    try:
+        client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=90_000),
+        )
+    except Exception:
+        client = genai.Client(api_key=api_key)
     prompt = build_prompt(target_date, theme, metadata)
     config = types.GenerateContentConfig(
         response_mime_type="application/json",
@@ -290,12 +320,18 @@ def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[
     def try_model(model_name: str) -> dict[str, Any]:
         gc_err: Exception | None = None
         try:
-            print(f"[gemini] Generating script with generate_content: {model_name}")
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=config,
+            t0 = time.monotonic()
+            log(f"[gemini] Generating script with generate_content: {model_name}")
+            response = _run_with_timeout(
+                lambda: client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=config,
+                ),
+                GEMINI_TIMEOUT_SEC,
+                f"generate_content({model_name})",
             )
+            log(f"[gemini] generate_content({model_name}) returned in {time.monotonic() - t0:.1f}s")
             text = getattr(response, "text", None) or ""
             if not text.strip():
                 raise ValueError(f"Empty response from model {model_name}")
@@ -306,14 +342,20 @@ def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[
             return candidate
         except Exception as exc:
             gc_err = exc
-            print(f"[warn] generate_content failed for {model_name}: {exc}", file=sys.stderr)
+            log(f"[warn] generate_content failed for {model_name}: {exc}", err=True)
 
         if hasattr(client, "interactions"):
-            print(f"[gemini] Trying interactions API fallback: {model_name}")
-            response = client.interactions.create(
-                model=model_name,
-                input=prompt,
+            t0 = time.monotonic()
+            log(f"[gemini] Trying interactions API fallback: {model_name}")
+            response = _run_with_timeout(
+                lambda: client.interactions.create(
+                    model=model_name,
+                    input=prompt,
+                ),
+                GEMINI_TIMEOUT_SEC,
+                f"interactions.create({model_name})",
             )
+            log(f"[gemini] interactions.create({model_name}) returned in {time.monotonic() - t0:.1f}s")
             text = _extract_interaction_text(response)
             if not text.strip():
                 raise ValueError(f"Empty interactions response from model {model_name}")
@@ -335,12 +377,12 @@ def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[
             break
         except Exception as exc:
             last_err = exc
-            print(f"[warn] Model {model_name} failed: {exc}", file=sys.stderr)
+            log(f"[warn] Model {model_name} failed: {exc}", err=True)
 
     if data is None:
         fallback_models = discover_fallback_models(client, tried)
         if fallback_models:
-            print(f"[gemini] Trying discovered fallback models: {fallback_models}")
+            log(f"[gemini] Trying discovered fallback models: {fallback_models}")
         for model_name in fallback_models:
             tried.add(model_name)
             try:
@@ -348,7 +390,7 @@ def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[
                 break
             except Exception as exc:
                 last_err = exc
-                print(f"[warn] Fallback model {model_name} failed: {exc}", file=sys.stderr)
+                log(f"[warn] Fallback model {model_name} failed: {exc}", err=True)
 
     if data is None:
         raise RuntimeError(f"All Gemini models failed (tried {sorted(tried)}). Last error: {last_err}")
@@ -377,7 +419,7 @@ def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[
 
     zh_chars = len(re.sub(r"\s+", "", cleaned["zh_podcast_script"]))
     en_words = len(cleaned["en_essay_script"].split())
-    print(f"[script] zh_chars={zh_chars}, en_words={en_words}, vocab={len(vocab_clean)}")
+    log(f"[script] zh_chars={zh_chars}, en_words={en_words}, vocab={len(vocab_clean)}")
     return cleaned
 
 
@@ -388,29 +430,32 @@ def ensure_ffmpeg() -> str:
     return ffmpeg_path
 
 
-def run_cmd(cmd: list[str]) -> None:
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+def run_cmd(cmd: list[str], timeout_sec: int = FFMPEG_TIMEOUT_SEC) -> None:
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout_sec)
     if proc.returncode != 0:
         raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(cmd)}\n{proc.stderr[-800:]}")
 
 
-async def synthesize_clip(text: str, voice: str, out_path: Path, retries: int = 3) -> None:
+async def synthesize_clip(text: str, voice: str, out_path: Path, retries: int = 3, label: str = "") -> None:
     import edge_tts
 
+    tag = f"{label} " if label else ""
     for attempt in range(1, retries + 1):
+        t0 = time.monotonic()
         try:
             communicate = edge_tts.Communicate(text=text, voice=voice)
-            await communicate.save(str(out_path))
+            await asyncio.wait_for(communicate.save(str(out_path)), timeout=TTS_SEGMENT_TIMEOUT_SEC)
             if out_path.exists() and out_path.stat().st_size > 128:
+                log(f"[tts] {tag}({voice}, {len(text)} chars) -> {out_path.stat().st_size}B in {time.monotonic() - t0:.1f}s")
                 return
             raise RuntimeError(f"Synthesized file too small: {out_path}")
         except Exception as exc:
             if attempt == retries:
                 raise
             wait_sec = 2**attempt
-            print(
-                f"[warn] edge-tts attempt {attempt}/{retries} failed ({voice}): {exc}; retrying in {wait_sec}s",
-                file=sys.stderr,
+            log(
+                f"[warn] edge-tts {tag}attempt {attempt}/{retries} failed ({voice}): {exc}; retrying in {wait_sec}s",
+                err=True,
             )
             await asyncio.sleep(wait_sec)
 
@@ -465,6 +510,7 @@ def get_mp3_duration(mp3_path: Path) -> float:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            timeout=30,
         )
         if proc.returncode == 0 and proc.stdout.strip():
             return float(proc.stdout.strip())
@@ -495,14 +541,16 @@ async def build_episode_audio(script: dict[str, Any], output_mp3: Path) -> float
         tmp_dir = Path(tmp_dir_str)
         clip_paths: list[Path] = []
 
+        total_segs = len(segments)
         for idx, (kind, payload) in enumerate(segments, start=1):
             clip_path = tmp_dir / f"seg_{idx:03d}.mp3"
+            seg_label = f"seg {idx}/{total_segs}"
             if kind == "silence":
                 create_silence_mp3(ffmpeg_path, float(payload), clip_path)
             elif kind == "speech_zh":
-                await synthesize_clip(payload, ZH_VOICE, clip_path)
+                await synthesize_clip(payload, ZH_VOICE, clip_path, label=seg_label)
             elif kind == "speech_en":
-                await synthesize_clip(payload, EN_VOICE, clip_path)
+                await synthesize_clip(payload, EN_VOICE, clip_path, label=seg_label)
             clip_paths.append(clip_path)
 
         # Normalize all segments to identical CBR format before concatenating
@@ -562,12 +610,12 @@ async def build_episode_audio(script: dict[str, Any], output_mp3: Path) -> float
         )
 
         duration = get_mp3_duration(merged_path)
-        print(f"[audio] Initial merged duration: {duration:.1f}s ({format_duration(duration)})")
+        log(f"[audio] Initial merged duration: {duration:.1f}s ({format_duration(duration)})")
 
         if duration > MAX_DURATION_SEC:
             ratio = min(duration / 585.0, MAX_ATEMPO)
             ratio = max(ratio, 1.01)
-            print(f"[audio] Duration exceeds {MAX_DURATION_SEC:.0f}s; adjusting tempo x{ratio:.3f}")
+            log(f"[audio] Duration exceeds {MAX_DURATION_SEC:.0f}s; adjusting tempo x{ratio:.3f}")
             sped_path = tmp_dir / "sped.mp3"
             run_cmd(
                 [
@@ -595,7 +643,7 @@ async def build_episode_audio(script: dict[str, Any], output_mp3: Path) -> float
         else:
             shutil.move(str(merged_path), str(output_mp3))
 
-        print(f"[audio] Final episode saved: {output_mp3} ({output_mp3.stat().st_size} bytes, {duration:.1f}s)")
+        log(f"[audio] Final episode saved: {output_mp3} ({output_mp3.stat().st_size} bytes, {duration:.1f}s)")
         return duration
 
 
@@ -702,7 +750,7 @@ def build_feed(metadata: dict[str, dict[str, Any]] | None = None) -> Path:
     ET.fromstring(xml_bytes)
 
     FEED_PATH.write_bytes(xml_bytes + b"\n")
-    print(f"[feed] Generated {FEED_PATH} with {len(mp3_files)} episode(s).")
+    log(f"[feed] Generated {FEED_PATH} with {len(mp3_files)} episode(s).")
     return FEED_PATH
 
 
@@ -745,12 +793,12 @@ def main() -> int:
     output_mp3 = EPISODES_DIR / f"{date_str}.mp3"
 
     if output_mp3.exists() and not force:
-        print(f"[skip] Episode {output_mp3} already exists. Rebuilding feed.xml only (use --force to regenerate).")
+        log(f"[skip] Episode {output_mp3} already exists. Rebuilding feed.xml only (use --force to regenerate).")
         build_feed(metadata)
         return 0
 
     theme = get_theme_for_date(target_date)
-    print(f"[start] Generating episode for {date_str} | theme: {theme['name']}")
+    log(f"[start] Generating episode for {date_str} | theme: {theme['name']}")
 
     script = generate_script(target_date, theme, metadata)
     duration_sec = asyncio.run(build_episode_audio(script, output_mp3))
@@ -766,7 +814,7 @@ def main() -> int:
     }
     save_metadata(metadata)
     build_feed(metadata)
-    print("[done] Daily podcast generation completed successfully.")
+    log("[done] Daily podcast generation completed successfully.")
     return 0
 
 
