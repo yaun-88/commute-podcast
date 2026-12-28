@@ -8,7 +8,7 @@
     <language>zh-cn</language>
     <copyright>每日通勤播客</copyright>
     <generator>commute-podcast/generate_podcast.py</generator>
-    <lastBuildDate>Mon, 28 Dec 2026 11:45:36 +0800</lastBuildDate>
+    <lastBuildDate>Mon, 28 Dec 2026 12:13:26 +0800</lastBuildDate>
     <itunes:author>每日通勤播客</itunes:author>
     <itunes:summary>每天北京时间 08:00 自动生成的 10 分钟通勤播客（适配 12 分钟车程）。上半段为中文实用心理学（轮换行为激活、人际边界、决策偏差与情绪管理），下半段为英文短文与核心词汇释义。</itunes:summary>
     <itunes:explicit>false</itunes:explicit>
@@ -23,5 +23,17 @@
       <title>每日通勤播客 · 心理与英文</title>
       <link>https://yaun-88.github.io/commute-podcast/</link>
     </image>
+    <item>
+      <title>2026-12-28 | 别让昨天的车票，绑架明天的方向</title>
+      <description>本期聊聊生活中常见的决策陷阱：沉没成本。通过一个周末买错电影票的日常小故事，带你拆解人类面对损失时的心理盲区，并提供三个可落地的思维工具，帮你更轻松地做出当下最优解，最后在英文短文中练习如何优雅放手。</description>
+      <link>https://yaun-88.github.io/commute-podcast/</link>
+      <guid isPermaLink="false">commute-podcast-2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 08:00:00 +0800</pubDate>
+      <enclosure url="https://yaun-88.github.io/commute-podcast/episodes/2026-12-28.mp3" length="3824876" type="audio/mpeg" />
+      <itunes:author>每日通勤播客</itunes:author>
+      <itunes:summary>本期聊聊生活中常见的决策陷阱：沉没成本。通过一个周末买错电影票的日常小故事，带你拆解人类面对损失时的心理盲区，并提供三个可落地的思维工具，帮你更轻松地做出当下最优解，最后在英文短文中练习如何优雅放手。</itunes:summary>
+      <itunes:explicit>false</itunes:explicit>
+      <itunes:duration>07:58</itunes:duration>
+    </item>
   </channel>
 </rss>
