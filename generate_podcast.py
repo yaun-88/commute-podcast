@@ -70,9 +70,9 @@ THEMES: list[dict[str, str]] = [
 ]
 
 DEFAULT_GEMINI_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-4-hydrogen",
 ]
 
 
@@ -194,6 +194,73 @@ def build_prompt(target_date: dt.date, theme: dict[str, str], metadata: dict[str
 """
 
 
+def discover_fallback_models(client: Any, already_tried: set[str]) -> list[str]:
+    """Query the account's available models and pick up to 4 untried Gemini text models."""
+    excluded = (
+        "embedding",
+        "imagen",
+        "veo",
+        "aqa",
+        "tts",
+        "audio",
+        "robotics",
+        "computer-use",
+        "live",
+        "native-audio",
+        "image",
+    )
+    candidates: list[str] = []
+    try:
+        for model in client.models.list():
+            raw_name = str(getattr(model, "name", "") or "")
+            name = raw_name.removeprefix("models/").strip()
+            low = name.lower()
+            if not name or name in already_tried or "gemini" not in low:
+                continue
+            if any(tok in low for tok in excluded):
+                continue
+            actions = (
+                getattr(model, "supported_actions", None)
+                or getattr(model, "supported_generation_methods", None)
+                or []
+            )
+            if actions and not any("generatecontent" in str(a).lower() for a in actions):
+                continue
+            candidates.append(name)
+    except Exception as exc:
+        print(f"[warn] Could not list Gemini models for fallback: {exc}", file=sys.stderr)
+        return []
+
+    def sort_key(model_name: str) -> tuple[int, str]:
+        low = model_name.lower()
+        if "flash" in low and "lite" not in low:
+            rank = 0
+        elif "flash-lite" in low or "lite" in low:
+            rank = 1
+        elif "hydrogen" in low:
+            rank = 2
+        else:
+            rank = 3
+        return (rank, model_name)
+
+    # Sort newest-looking names first within each tier
+    candidates.sort(key=lambda n: (sort_key(n)[0], [-ord(c) for c in n]))
+    return candidates[:4]
+
+
+def _extract_interaction_text(response: Any) -> str:
+    direct = getattr(response, "output_text", None)
+    if isinstance(direct, str) and direct.strip():
+        return direct
+    outputs = getattr(response, "outputs", None) or []
+    parts: list[str] = []
+    for item in outputs:
+        text = getattr(item, "text", None)
+        if isinstance(text, str) and text.strip():
+            parts.append(text)
+    return "\n".join(parts)
+
+
 def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[str, dict[str, Any]]) -> dict[str, Any]:
     api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key:
@@ -209,11 +276,21 @@ def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[
         temperature=0.8,
     )
 
-    last_err: Exception | None = None
-    data: dict[str, Any] | None = None
-    for model_name in get_model_chain():
+    required = [
+        "episode_title",
+        "summary",
+        "zh_podcast_script",
+        "en_topic_intro_zh",
+        "en_essay_title",
+        "en_essay_script",
+        "vocab_items",
+        "closing_zh",
+    ]
+
+    def try_model(model_name: str) -> dict[str, Any]:
+        gc_err: Exception | None = None
         try:
-            print(f"[gemini] Generating script with model: {model_name}")
+            print(f"[gemini] Generating script with generate_content: {model_name}")
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
@@ -223,27 +300,58 @@ def generate_script(target_date: dt.date, theme: dict[str, str], metadata: dict[
             if not text.strip():
                 raise ValueError(f"Empty response from model {model_name}")
             candidate = extract_json_object(text)
-            required = [
-                "episode_title",
-                "summary",
-                "zh_podcast_script",
-                "en_topic_intro_zh",
-                "en_essay_title",
-                "en_essay_script",
-                "vocab_items",
-                "closing_zh",
-            ]
             missing = [k for k in required if not candidate.get(k)]
             if missing:
                 raise ValueError(f"Missing fields from {model_name}: {missing}")
-            data = candidate
+            return candidate
+        except Exception as exc:
+            gc_err = exc
+            print(f"[warn] generate_content failed for {model_name}: {exc}", file=sys.stderr)
+
+        if hasattr(client, "interactions"):
+            print(f"[gemini] Trying interactions API fallback: {model_name}")
+            response = client.interactions.create(
+                model=model_name,
+                input=prompt,
+            )
+            text = _extract_interaction_text(response)
+            if not text.strip():
+                raise ValueError(f"Empty interactions response from model {model_name}")
+            candidate = extract_json_object(text)
+            missing = [k for k in required if not candidate.get(k)]
+            if missing:
+                raise ValueError(f"Missing fields from interactions {model_name}: {missing}")
+            return candidate
+        raise gc_err  # type: ignore[misc]
+
+    last_err: Exception | None = None
+    data: dict[str, Any] | None = None
+    tried: set[str] = set()
+
+    for model_name in get_model_chain():
+        tried.add(model_name)
+        try:
+            data = try_model(model_name)
             break
         except Exception as exc:
             last_err = exc
             print(f"[warn] Model {model_name} failed: {exc}", file=sys.stderr)
 
     if data is None:
-        raise RuntimeError(f"All Gemini models failed. Last error: {last_err}")
+        fallback_models = discover_fallback_models(client, tried)
+        if fallback_models:
+            print(f"[gemini] Trying discovered fallback models: {fallback_models}")
+        for model_name in fallback_models:
+            tried.add(model_name)
+            try:
+                data = try_model(model_name)
+                break
+            except Exception as exc:
+                last_err = exc
+                print(f"[warn] Fallback model {model_name} failed: {exc}", file=sys.stderr)
+
+    if data is None:
+        raise RuntimeError(f"All Gemini models failed (tried {sorted(tried)}). Last error: {last_err}")
 
     vocab_clean: list[dict[str, str]] = []
     for item in data.get("vocab_items", [])[:4]:
