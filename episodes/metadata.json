@@ -20,5 +20,27 @@
         "term": "sunk cost"
       }
     ]
+  },
+  "2026-12-29": {
+    "created_at": "2026-12-29T13:29:18+08:00",
+    "duration_sec": 383.6,
+    "en_title": "Finding Your Inner Anchor",
+    "summary": "本期节目带你在年末的忙碌中找回内在节奏。通过注意力重置与价值导向行动，学会在嘈杂世界里过好当下。下半段英文短文将探讨如何在风浪中稳住锚点，收获内心的笃定。",
+    "theme": "情绪管理与价值观行动",
+    "title": "2026-12-29 | 在纷乱中锚定方向：用内在节奏对抗生活杂音",
+    "vocab": [
+      {
+        "meaning_zh": "旋风，常用于比喻忙乱、纷扰的状态。例如：a whirlwind of tasks（一堆繁杂的任务）。",
+        "term": "whirlwind"
+      },
+      {
+        "meaning_zh": "锚，引申为精神支柱或稳固内心的事物。例如：find your inner anchor（找到你的内在锚点）。",
+        "term": "anchor"
+      },
+      {
+        "meaning_zh": "（情绪、风浪等）平息、减退。例如：the chaos begins to subside（混乱开始平息）。",
+        "term": "subside"
+      }
+    ]
   }
 }
