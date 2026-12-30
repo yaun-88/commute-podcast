@@ -42,5 +42,31 @@
         "term": "subside"
       }
     ]
+  },
+  "2026-12-30": {
+    "created_at": "2026-12-30T12:04:01+08:00",
+    "duration_sec": 363.7,
+    "en_title": "The Power of Small Beginnings",
+    "summary": "本期节目探讨如何通过行为激活对抗拖延，阐述先行动后动机的心理学机制。我们分享了拆解任务与五分钟法则的具体实操，并以此延伸至如何重构执行力。下半段英文短文将探讨习惯形成的心理微观视角。",
+    "theme": "行为激活与拖延",
+    "title": "2026-12-30 | 别等动力到位：用微行动破解拖延的心理死结",
+    "vocab": [
+      {
+        "meaning_zh": "使人畏惧的；形容那些让你感到压力很大的任务。",
+        "term": "daunting"
+      },
+      {
+        "meaning_zh": "准入门槛；指阻碍你开始做某事的所有阻力因素。",
+        "term": "barrier to entry"
+      },
+      {
+        "meaning_zh": "副产品；指做某事过程中自然产生的结果。",
+        "term": "byproduct"
+      },
+      {
+        "meaning_zh": "动力、势头；形容行动一旦开始后持续前进的状态。",
+        "term": "momentum"
+      }
+    ]
   }
 }

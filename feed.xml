@@ -4,13 +4,13 @@
     <title>每日通勤播客 · 心理与英文</title>
     <link>https://yaun-88.github.io/commute-podcast/</link>
     <atom:link href="https://yaun-88.github.io/commute-podcast/feed.xml" rel="self" type="application/rss+xml" />
-    <description>每天北京时间 08:00 自动生成的 10 分钟通勤播客（适配 12 分钟车程）。上半段为中文实用心理学（轮换行为激活、人际边界、决策偏差与情绪管理），下半段为英文短文与核心词汇释义。</description>
+    <description>每天早间（约 05:17）自动生成的 10 分钟通勤播客（适配 12 分钟车程）。上半段为中文实用心理学（轮换行为激活、人际边界、决策偏差与情绪管理），下半段为英文短文与核心词汇释义。</description>
     <language>zh-cn</language>
     <copyright>每日通勤播客</copyright>
     <generator>commute-podcast/generate_podcast.py</generator>
-    <lastBuildDate>Tue, 29 Dec 2026 13:29:18 +0800</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 12:04:01 +0800</lastBuildDate>
     <itunes:author>每日通勤播客</itunes:author>
-    <itunes:summary>每天北京时间 08:00 自动生成的 10 分钟通勤播客（适配 12 分钟车程）。上半段为中文实用心理学（轮换行为激活、人际边界、决策偏差与情绪管理），下半段为英文短文与核心词汇释义。</itunes:summary>
+    <itunes:summary>每天早间（约 05:17）自动生成的 10 分钟通勤播客（适配 12 分钟车程）。上半段为中文实用心理学（轮换行为激活、人际边界、决策偏差与情绪管理），下半段为英文短文与核心词汇释义。</itunes:summary>
     <itunes:explicit>false</itunes:explicit>
     <itunes:type>episodic</itunes:type>
     <itunes:image href="https://yaun-88.github.io/commute-podcast/cover.png" />
@@ -24,11 +24,23 @@
       <link>https://yaun-88.github.io/commute-podcast/</link>
     </image>
     <item>
+      <title>2026-12-30 | 别等动力到位：用微行动破解拖延的心理死结</title>
+      <description>本期节目探讨如何通过行为激活对抗拖延，阐述先行动后动机的心理学机制。我们分享了拆解任务与五分钟法则的具体实操，并以此延伸至如何重构执行力。下半段英文短文将探讨习惯形成的心理微观视角。</description>
+      <link>https://yaun-88.github.io/commute-podcast/</link>
+      <guid isPermaLink="false">commute-podcast-2026-12-30</guid>
+      <pubDate>Wed, 30 Dec 2026 05:00:00 +0800</pubDate>
+      <enclosure url="https://yaun-88.github.io/commute-podcast/episodes/2026-12-30.mp3" length="2910188" type="audio/mpeg" />
+      <itunes:author>每日通勤播客</itunes:author>
+      <itunes:summary>本期节目探讨如何通过行为激活对抗拖延，阐述先行动后动机的心理学机制。我们分享了拆解任务与五分钟法则的具体实操，并以此延伸至如何重构执行力。下半段英文短文将探讨习惯形成的心理微观视角。</itunes:summary>
+      <itunes:explicit>false</itunes:explicit>
+      <itunes:duration>06:04</itunes:duration>
+    </item>
+    <item>
       <title>2026-12-29 | 在纷乱中锚定方向：用内在节奏对抗生活杂音</title>
       <description>本期节目带你在年末的忙碌中找回内在节奏。通过注意力重置与价值导向行动，学会在嘈杂世界里过好当下。下半段英文短文将探讨如何在风浪中稳住锚点，收获内心的笃定。</description>
       <link>https://yaun-88.github.io/commute-podcast/</link>
       <guid isPermaLink="false">commute-podcast-2026-12-29</guid>
-      <pubDate>Tue, 29 Dec 2026 08:00:00 +0800</pubDate>
+      <pubDate>Tue, 29 Dec 2026 05:00:00 +0800</pubDate>
       <enclosure url="https://yaun-88.github.io/commute-podcast/episodes/2026-12-29.mp3" length="3068780" type="audio/mpeg" />
       <itunes:author>每日通勤播客</itunes:author>
       <itunes:summary>本期节目带你在年末的忙碌中找回内在节奏。通过注意力重置与价值导向行动，学会在嘈杂世界里过好当下。下半段英文短文将探讨如何在风浪中稳住锚点，收获内心的笃定。</itunes:summary>
@@ -40,7 +52,7 @@
       <description>本期聊聊生活中常见的决策陷阱：沉没成本。通过一个周末买错电影票的日常小故事，带你拆解人类面对损失时的心理盲区，并提供三个可落地的思维工具，帮你更轻松地做出当下最优解，最后在英文短文中练习如何优雅放手。</description>
       <link>https://yaun-88.github.io/commute-podcast/</link>
       <guid isPermaLink="false">commute-podcast-2026-12-28</guid>
-      <pubDate>Mon, 28 Dec 2026 08:00:00 +0800</pubDate>
+      <pubDate>Mon, 28 Dec 2026 05:00:00 +0800</pubDate>
       <enclosure url="https://yaun-88.github.io/commute-podcast/episodes/2026-12-28.mp3" length="3824876" type="audio/mpeg" />
       <itunes:author>每日通勤播客</itunes:author>
       <itunes:summary>本期聊聊生活中常见的决策陷阱：沉没成本。通过一个周末买错电影票的日常小故事，带你拆解人类面对损失时的心理盲区，并提供三个可落地的思维工具，帮你更轻松地做出当下最优解，最后在英文短文中练习如何优雅放手。</itunes:summary>
