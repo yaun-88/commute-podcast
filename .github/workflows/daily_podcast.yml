@@ -2,8 +2,10 @@ name: Daily Commute Podcast
 
 on:
   schedule:
-    # 每天北京时间 08:00 (UTC 00:00)
-    - cron: '0 0 * * *'
+    # 每天北京时间 05:17 主跑（避开 UTC 00:00 整点拥堵高峰）
+    - cron: '17 21 * * *'
+    # 每天北京时间 07:23 兜底补跑（当日已生成则自动跳过，不重复消耗额度）
+    - cron: '23 23 * * *'
   workflow_dispatch:
     inputs:
       episode_date:

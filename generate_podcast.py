@@ -41,7 +41,7 @@ COVER_URL = f"{SITE_BASE_URL}/cover.png"
 PODCAST_TITLE = "每日通勤播客 · 心理与英文"
 PODCAST_AUTHOR = "每日通勤播客"
 PODCAST_DESCRIPTION = (
-    "每天北京时间 08:00 自动生成的 10 分钟通勤播客（适配 12 分钟车程）。"
+    "每天早间（约 05:17）自动生成的 10 分钟通勤播客（适配 12 分钟车程）。"
     "上半段为中文实用心理学（轮换行为激活、人际边界、决策偏差与情绪管理），"
     "下半段为英文短文与核心词汇释义。"
 )
@@ -724,7 +724,7 @@ def build_feed(metadata: dict[str, dict[str, Any]] | None = None) -> Path:
         if duration_sec <= 0:
             duration_sec = get_mp3_duration(mp3_path)
 
-        pub_dt = dt.datetime(ep_date.year, ep_date.month, ep_date.day, 8, 0, 0, tzinfo=BEIJING_TZ)
+        pub_dt = dt.datetime(ep_date.year, ep_date.month, ep_date.day, 5, 0, 0, tzinfo=BEIJING_TZ)
         audio_url = f"{SITE_BASE_URL}/episodes/{quote(mp3_path.name)}"
 
         item = ET.SubElement(channel, "item")
