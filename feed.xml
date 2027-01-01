@@ -8,7 +8,7 @@
     <language>zh-cn</language>
     <copyright>每日通勤播客</copyright>
     <generator>commute-podcast/generate_podcast.py</generator>
-    <lastBuildDate>Fri, 01 Jan 2027 09:57:13 +0800</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 11:53:03 +0800</lastBuildDate>
     <itunes:author>每日通勤播客</itunes:author>
     <itunes:summary>每天早间（约 05:17）自动生成的 10 分钟通勤播客（适配 12 分钟车程）。上半段为中文实用心理学（轮换行为激活、人际边界、决策偏差与情绪管理），下半段为英文短文与核心词汇释义。</itunes:summary>
     <itunes:explicit>false</itunes:explicit>
