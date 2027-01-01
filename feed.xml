@@ -8,7 +8,7 @@
     <language>zh-cn</language>
     <copyright>每日通勤播客</copyright>
     <generator>commute-podcast/generate_podcast.py</generator>
-    <lastBuildDate>Thu, 31 Dec 2026 11:46:39 +0800</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 09:57:13 +0800</lastBuildDate>
     <itunes:author>每日通勤播客</itunes:author>
     <itunes:summary>每天早间（约 05:17）自动生成的 10 分钟通勤播客（适配 12 分钟车程）。上半段为中文实用心理学（轮换行为激活、人际边界、决策偏差与情绪管理），下半段为英文短文与核心词汇释义。</itunes:summary>
     <itunes:explicit>false</itunes:explicit>
@@ -23,6 +23,18 @@
       <title>每日通勤播客 · 心理与英文</title>
       <link>https://yaun-88.github.io/commute-podcast/</link>
     </image>
+    <item>
+      <title>2027-01-01 | 2027-01-01 | 可逆与不可逆决策：新年第一天，别让过去的选项绑架未来</title>
+      <description>2027年1月1日全新出发，聊聊如何区分可逆与不可逆决策，摆脱沉没成本纠缠，在新年做更轻松的心理选择。下半段英文短文聚焦小步试错的智慧。</description>
+      <link>https://yaun-88.github.io/commute-podcast/</link>
+      <guid isPermaLink="false">commute-podcast-2027-01-01</guid>
+      <pubDate>Fri, 01 Jan 2027 05:00:00 +0800</pubDate>
+      <enclosure url="https://yaun-88.github.io/commute-podcast/episodes/2027-01-01.mp3" length="3002156" type="audio/mpeg" />
+      <itunes:author>每日通勤播客</itunes:author>
+      <itunes:summary>2027年1月1日全新出发，聊聊如何区分可逆与不可逆决策，摆脱沉没成本纠缠，在新年做更轻松的心理选择。下半段英文短文聚焦小步试错的智慧。</itunes:summary>
+      <itunes:explicit>false</itunes:explicit>
+      <itunes:duration>06:15</itunes:duration>
+    </item>
     <item>
       <title>2026-12-31 | 守住社交边界：在年底应酬里拿回你的心理主权</title>
       <description>本期是2026年最后一天的通勤陪伴。我们将探讨社交能量边界与课题分离，教你在年底纷至沓来的聚会与人际拉扯中，如何清晰表达边界并温和拒绝，找回属于自己的心理主权。下半段英文短文将分享如何在嘈杂世界中保护内在能量。</description>
